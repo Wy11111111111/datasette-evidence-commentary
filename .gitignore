@@ -1,0 +1,35 @@
+# Local environments and generated caches
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+build/
+dist/
+
+# Local-only working folder (wheels, browser profiles, ad-hoc checks)
+_work/
+_tools/
+
+# Secrets / machine-local config
+.env
+.env.*
+*.pem
+*.key
+
+# OS/editor noise
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+
+# Temporary SQLite journals
+*.sqlite-journal
+*.db-journal
+*.db-wal
+*.db-shm

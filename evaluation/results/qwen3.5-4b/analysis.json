@@ -1,0 +1,69 @@
+{
+  "cases": 20,
+  "accepted": 19,
+  "rejected": 0,
+  "skipped_empty": 1,
+  "acceptance_rate_nonempty": 1.0,
+  "accepted_covering_every_column": 19,
+  "accepted_with_all_columns": [
+    "clean_ratings",
+    "truncated_clinic",
+    "missing_scores",
+    "text_only_categories",
+    "mixed_type_values",
+    "skewed_income",
+    "negative_changes",
+    "tiny_ratios",
+    "binary_flags",
+    "numeric_identifier_trap",
+    "mixed_scales",
+    "duplicate_rows",
+    "hostile_text",
+    "long_blobs",
+    "many_columns",
+    "all_null_column",
+    "one_row",
+    "truncated_one_short",
+    "constant_values"
+  ],
+  "accepted_complete": 17,
+  "accepted_complete_with_false_incompleteness_wording": 5,
+  "false_incompleteness_cases": [
+    "clean_ratings",
+    "missing_scores",
+    "negative_changes",
+    "mixed_scales",
+    "many_columns"
+  ],
+  "average_model_seconds_nonempty": 4.57,
+  "rejected_cases": [],
+  "pairwise_result": {
+    "baseline_better": 6,
+    "model_mode_better": 13,
+    "tie": 1,
+    "model_better_cases": [
+      "truncated_clinic",
+      "text_only_categories",
+      "mixed_type_values",
+      "skewed_income",
+      "tiny_ratios",
+      "numeric_identifier_trap",
+      "duplicate_rows",
+      "hostile_text",
+      "long_blobs",
+      "all_null_column",
+      "one_row",
+      "truncated_one_short",
+      "constant_values"
+    ],
+    "baseline_better_cases": [
+      "clean_ratings",
+      "missing_scores",
+      "negative_changes",
+      "binary_flags",
+      "mixed_scales",
+      "many_columns"
+    ],
+    "tie_case": "empty_checkins"
+  }
+}

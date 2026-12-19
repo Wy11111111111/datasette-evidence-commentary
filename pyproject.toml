@@ -1,0 +1,38 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "datasette-evidence-commentary"
+version = "0.1.0"
+description = "Evidence-linked, human-editable commentary for small Datasette query results"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "Apache-2.0" }
+authors = [{ name = "Placement team" }]
+dependencies = [
+    "datasette>=0.65,<1.0",
+    "httpx>=0.27,<1.0",
+]
+
+[project.optional-dependencies]
+test = ["pytest>=8,<9"]
+
+[project.entry-points.datasette]
+datasette-evidence-commentary = "datasette_evidence_commentary"
+
+[tool.setuptools]
+package-dir = { "" = "src" }
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+datasette_evidence_commentary = ["static/*.css", "static/*.js"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+markers = [
+    "offline: the test does not use the internet or a live Ollama service",
+]

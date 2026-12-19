@@ -1,0 +1,54 @@
+{
+  "cases": 20,
+  "accepted": 14,
+  "rejected": 5,
+  "skipped_empty": 1,
+  "acceptance_rate_nonempty": 0.737,
+  "accepted_covering_every_column": 14,
+  "accepted_with_all_columns": [
+    "clean_ratings",
+    "truncated_clinic",
+    "missing_scores",
+    "text_only_categories",
+    "skewed_income",
+    "negative_changes",
+    "tiny_ratios",
+    "binary_flags",
+    "numeric_identifier_trap",
+    "mixed_scales",
+    "duplicate_rows",
+    "hostile_text",
+    "all_null_column",
+    "constant_values"
+  ],
+  "accepted_complete": 13,
+  "accepted_complete_with_false_incompleteness_wording": 11,
+  "false_incompleteness_cases": [
+    "clean_ratings",
+    "missing_scores",
+    "text_only_categories",
+    "skewed_income",
+    "negative_changes",
+    "tiny_ratios",
+    "numeric_identifier_trap",
+    "mixed_scales",
+    "duplicate_rows",
+    "hostile_text",
+    "constant_values"
+  ],
+  "average_model_seconds_nonempty": 7.22,
+  "rejected_cases": [
+    "mixed_type_values",
+    "long_blobs",
+    "many_columns",
+    "one_row",
+    "truncated_one_short"
+  ],
+  "pairwise_result": {
+    "baseline_better": 18,
+    "model_mode_better": 1,
+    "tie": 1,
+    "model_win_case": "truncated_clinic",
+    "tie_case": "empty_checkins"
+  }
+}
