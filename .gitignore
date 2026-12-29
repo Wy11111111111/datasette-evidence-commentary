@@ -16,6 +16,9 @@ dist/
 _work/
 _tools/
 
+# CSV files imported through the plugin (owner-supplied, local analysis data)
+.datasette-evidence-imports/
+
 # Secrets / machine-local config
 .env
 .env.*

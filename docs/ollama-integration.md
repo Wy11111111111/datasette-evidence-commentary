@@ -145,7 +145,8 @@ using it on real data.
   invented figures and was rejected. That motivated sending only placeholder
   handles.
 - With placeholder handles, schema-enforced keys, square-bracket examples and
-  the normalisation described above, the demo table (`25` of `36` rows) returned
+  the normalisation described above, the demo table (the then-default `25` of
+  `36` rows) returned
   an accepted editable draft in about six seconds. The evaluation run then
   produced 14 accepted, 5 rejected and 1 skipped-empty result out of 20.
 - One regex-pattern JSON schema experiment crashed the installed Ollama

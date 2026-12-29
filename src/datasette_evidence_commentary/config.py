@@ -25,8 +25,12 @@ class Settings:
     model_name: str = "qwen2.5:7b"
     allowed_model_hosts: tuple[str, ...] = tuple(sorted(LOOPBACK_HOSTS))
     language: str = "English"
-    default_limit: int = 25
-    max_limit: int = 50
+    default_limit: int = 50
+    max_limit: int = 500
+    max_import_bytes: int = 2_000_000
+    max_import_rows: int = 5_000
+    max_import_columns: int = 100
+    import_dir: str = ".datasette-evidence-imports"
     max_cell_chars: int = 160
     max_prompt_chars: int = 12000
     max_request_bytes: int = 65536
@@ -85,6 +89,17 @@ class Settings:
                 if not isinstance(value, str) or not value.strip() or len(value) > 60:
                     raise ConfigurationError("language must be a short non-empty string")
                 values[name] = value.strip()
+            elif name == "import_dir":
+                if (
+                    not isinstance(value, str)
+                    or not value.strip()
+                    or len(value) > 500
+                    or "\x00" in value
+                ):
+                    raise ConfigurationError(
+                        "import_dir must be a short non-empty directory path"
+                    )
+                values[name] = value.strip()
             elif name == "think":
                 if value is not None and not isinstance(value, bool):
                     raise ConfigurationError("think must be true, false, or null")
@@ -99,8 +114,8 @@ class Settings:
                 values[name] = _integer(name, value)
 
         result = cls(**values)
-        if result.max_limit < 1 or result.max_limit > 200:
-            raise ConfigurationError("max_limit must be between 1 and 200")
+        if result.max_limit < 1 or result.max_limit > 2000:
+            raise ConfigurationError("max_limit must be between 1 and 2000")
         if not 1 <= result.default_limit <= result.max_limit:
             raise ConfigurationError("default_limit must be between 1 and max_limit")
         for name, low, high in (
@@ -114,6 +129,9 @@ class Settings:
             ("max_paragraphs", 1, 32),
             ("max_caveats", 0, 6),
             ("max_caveat_chars", 60, 1200),
+            ("max_import_bytes", 1_000, 10_000_000),
+            ("max_import_rows", 1, 100_000),
+            ("max_import_columns", 1, 500),
         ):
             number = getattr(result, name)
             if not low <= number <= high:

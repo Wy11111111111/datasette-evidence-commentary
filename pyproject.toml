@@ -13,6 +13,8 @@ authors = [{ name = "Placement team" }]
 dependencies = [
     "datasette>=0.65,<1.0",
     "httpx>=0.27,<1.0",
+    "itsdangerous>=2.1,<3.0",
+    "python-multipart>=0.0.13,<1.0",
 ]
 
 [project.optional-dependencies]

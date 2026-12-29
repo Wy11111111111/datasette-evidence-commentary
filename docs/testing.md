@@ -20,8 +20,8 @@ uses `_work/test-databases` because pytest's `tmp_path` factory could not chmod
 there; that is an environment quirk, not a test requirement. On Linux CI plain
 pytest with the built-in tmpdir works.
 
-**Recorded result on 19 December 2026:** `62 passed` (Python 3.12.14,
-Datasette 0.65.7, pytest 8.3.5, Windows). Total runtime about 20 seconds.
+**Recorded result on 29 December 2026:** `75 passed` (Python 3.12.14,
+Datasette 0.65.7, pytest 8.3.5, Windows).
 
 ## What the tests cover
 
@@ -30,28 +30,37 @@ Datasette 0.65.7, pytest 8.3.5, Windows). Total runtime about 20 seconds.
 | `tests/test_evidence.py` | deterministic IDs/labels; non-null/distinct/min/max/mean/median; NULL and mixed type; empty; truncation arithmetic and notice; BLOB/long text/control characters; locale-independent formatting; limit parsing; read-only file unchanged; views/case-insensitive names; table-name injection rejected; timeout path |
 | `tests/test_model.py` | prompt contains no raw rows or raw figures; prompt/serialized request caps; allow-list equals sent labels; strict draft JSON/types/counts/lengths; Unicode numeric characters rejected; HTML-like text rejected; duplicate keys and non-finite JSON rejected; unknown/malformed label rejected; bracket syntax normalised; baseline passes same placeholder check; Ollama envelope validation; async client request shape/size cap/timeout/transport error/oversize; endpoint allow-list; settings bounds |
 | `tests/test_plugin.py` | menu/table action; `.evidence` renderer for table/view and not row; evidence page counts/definitions/actions/headers; limit errors; hostile HTML escaped; CSRF failure and accepted form token; baseline action; model action with mocked accepted/rejected/unavailable output; empty skips model; file hash unchanged across routes; configured limits/model name; permission denial; invalid mode/method |
+| `tests/test_imports.py` | UTF-8/BOM CSV parsing; header trimming, blank and duplicate names; quoted commas and newlines; short and over-wide rows; conservative numeric conversion (`00123`, `NaN`, `Infinity`, large integers); NUL bytes and invalid UTF-8; malformed quoting; byte/row/column limits |
+| `tests/test_workflow.py` | landing upload form and six-step flow; multipart CSV upload with the signed CSRF token; separate plugin-owned database/manifest; imported evidence JSON and generation routes; row source hash unchanged; imported data never in the dataset list or model prompt; rejected uploads leave no files; unknown import IDs; empty import skips the model; default complete analysis; all-rows link; configured cap; read-first report markup; context cards and model/template distinction; fixed action dock; static loading/edit/confirmation hooks; new settings bounds |
 
 ## Browser-level verification (development)
 
-A real headless Chrome 158 session was driven over the DevTools protocol against
-the running demo server. It verified:
+A real headless Chrome session was driven over the DevTools protocol against
+the running demo server. The 29 December check verified:
 
-- baseline form POST through the real CSRF-protected browser flow;
-- the initial draft validates, exports start disabled and approval is not
-  automatic;
-- editing to include a literal `7` or HTML-like `<img ...>` marks it invalid,
-  disables approval/exports, and does not update the reader preview with the
-  invalid wording;
-- placeholder insertion at the caret of the active field;
-- explicit approval unlocks export and a later edit revokes approval;
-- Markdown, standalone HTML and JSON downloads all contain the approved edited
-  wording, the automatic truncation notice, cited statistics and the complete
-  statistic set; no unresolved placeholders remain in displayed/exported prose;
-- no uncaught browser exceptions.
+- the landing page has the multipart upload form, CSRF token and six-step flow;
+- the default analysis of the 36-row demo table is complete; the range input and
+  all-rows link behave as configured;
+- the model request shows a spinner, an elapsed timer that advances and disabled
+  submit buttons; the template action shows a distinct message;
+- the generated report opens in read mode with the editor hidden, a fixed action
+  dock, and context cards naming the dataset, generation method, model and
+  review status; template and AI-generated reports use different badges;
+- **Edit report** opens the editor; its height is fixed, it scrolls internally,
+  and the right-hand preview is sticky beside it;
+- invalid wording blocks closing the editor and disables approval/export;
+  closing the editor returns to the full report;
+- approval enables export; a later edit revokes approval;
+- regeneration asks for confirmation before replacing manual edits and cancel
+  prevents the request;
+- Markdown, standalone HTML and JSON downloads all contain the approved wording,
+  the automatic completeness notice, generation method/model, cited
+  statistics and the complete statistic set; no unresolved placeholders remain
+  in displayed Markdown/HTML prose.
 
-The browser-driver script was an ad-hoc check under the temporary work folder, not
-a committed dependency. The product code it exercised is the same served by
-the demo. Screenshots from those checks are in `docs/screenshots/`.
+The browser-driver scripts were ad-hoc checks under the ignored temporary work
+folder, not a committed dependency. The product code they exercised is the same
+served by the demo. Screenshots from those checks are in `docs/screenshots/`.
 
 ## Live Ollama verification (development)
 

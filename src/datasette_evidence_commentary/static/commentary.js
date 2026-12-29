@@ -26,9 +26,18 @@
   const previewParagraphs = document.getElementById("preview-paragraphs");
   const previewCaveats = document.getElementById("preview-caveats");
   const readerHint = document.getElementById("reader-hint");
+  const editToggle = document.getElementById("edit-toggle");
+  const editorPanel = document.getElementById("editor-panel");
+  const editorLayout = document.getElementById("editor-layout");
+  const contextStatus = document.getElementById("context-status");
+  const regenerateForms = Array.from(
+    document.querySelectorAll("form[data-regenerate-form]")
+  );
   const tokenPattern = /\{\{([a-z0-9_.]+)\}\}/g;
 
   let approved = false;
+  let editing = false;
+  let dirty = false;
   let lastActiveField = headlineField;
 
   function normalise(text) {
@@ -233,6 +242,34 @@
     }
   }
 
+  function updateReviewStatus() {
+    if (!contextStatus) {
+      return;
+    }
+    let label = "Awaiting approval";
+    if (approved) {
+      label = "Approved in this browser";
+    } else if (dirty) {
+      label = "Manual edits need approval";
+    }
+    contextStatus.textContent = label;
+    contextStatus.classList.toggle("is-approved", approved);
+  }
+
+  function updateReaderHint() {
+    if (!readerHint) {
+      return;
+    }
+    if (approved) {
+      readerHint.textContent = "Approved. Export with its evidence sheet is enabled.";
+    } else if (editing) {
+      readerHint.textContent = "Updates as you edit. Invalid wording is never shown.";
+    } else {
+      readerHint.textContent =
+        "Review the complete report. Select Edit report to change wording.";
+    }
+  }
+
   function setApproval(uiApproved) {
     approved = Boolean(uiApproved);
     exportButtons.forEach((button) => {
@@ -247,6 +284,8 @@
         : "Not yet approved";
       approvalState.classList.toggle("is-approved", approved);
     }
+    updateReviewStatus();
+    updateReaderHint();
   }
 
   function evaluate(resetApproval) {
@@ -263,9 +302,7 @@
       // Only wording that passes the evidence check can reach the reader view.
       // An in-progress invalid edit leaves the last valid preview in place.
       renderPreview(draft);
-      if (readerHint) {
-        readerHint.textContent = "Updates as you edit";
-      }
+      updateReaderHint();
       validationMessage.classList.add("is-valid");
       validationMessage.textContent = approved
         ? "Wording approved. Exports now include this wording, the automatic notice, and the full evidence snapshot."
@@ -295,7 +332,64 @@
     });
     field.addEventListener("input", function () {
       lastActiveField = field;
+      dirty = true;
       evaluate(true);
+      updateReviewStatus();
+    });
+  });
+
+  function setEditing(next) {
+    const nextEditing = Boolean(next);
+    if (nextEditing === editing) {
+      return;
+    }
+    if (!nextEditing) {
+      const check = validateDraft(collectDraft());
+      if (!check.ok) {
+        evaluate(false);
+        if (validationMessage && typeof validationMessage.scrollIntoView === "function") {
+          validationMessage.scrollIntoView({ block: "nearest" });
+        }
+        return;
+      }
+    }
+    editing = nextEditing;
+    if (editorPanel) {
+      editorPanel.hidden = !editing;
+    }
+    if (editorLayout) {
+      editorLayout.classList.toggle("is-editing", editing);
+    }
+    document.body.classList.toggle("is-editing-report", editing);
+    if (editToggle) {
+      editToggle.textContent = editing ? "Done editing" : "Edit report";
+      editToggle.setAttribute("aria-expanded", editing ? "true" : "false");
+    }
+    updateReaderHint();
+    if (editing && headlineField) {
+      headlineField.focus();
+    } else if (!editing && editToggle) {
+      editToggle.focus();
+    }
+  }
+
+  if (editToggle) {
+    editToggle.addEventListener("click", function () {
+      setEditing(!editing);
+    });
+  }
+
+  regenerateForms.forEach(function (form) {
+    form.addEventListener("submit", function (event) {
+      if (!dirty && !approved) {
+        return;
+      }
+      const warning = dirty
+        ? "Regenerating will replace your manual edits and require approval again. Continue?"
+        : "Regenerating will replace the approved wording and require approval again. Continue?";
+      if (!window.confirm(warning)) {
+        event.preventDefault();
+      }
     });
   });
 
@@ -366,6 +460,25 @@
     };
   }
 
+  function runInfo() {
+    const meta = evidence.commentary || {};
+    const mode = meta.mode || "ollama";
+    return {
+      mode: mode,
+      method:
+        meta.method ||
+        (mode === "ollama"
+          ? "Ollama (AI-generated)"
+          : "Fixed template (statistics-only)"),
+      model_name: meta.model_name || "",
+      model_called:
+        typeof meta.model_called === "boolean"
+          ? meta.model_called
+          : mode === "ollama",
+      draft_source: meta.draft_source || "",
+    };
+  }
+
   function exportObject(result) {
     const draft = collectDraft();
     const exportedAt = new Date().toISOString();
@@ -377,6 +490,7 @@
         note: "Export was generated only after the reader approved the edited wording in the browser.",
       },
       source: evidence.source,
+      generation: runInfo(),
       snapshot_id: evidence.snapshot_id,
       snapshot_generated_at: evidence.generated_at,
       commentary: {
@@ -411,7 +525,10 @@
   }
 
   function fileBase() {
-    const raw = evidence.source.database + "-" + evidence.source.table;
+    const raw =
+      evidence.source.database +
+      "-" +
+      evidence.source.table.replace(/\.csv$/i, "");
     const safe = raw
       .replace(/[^\p{L}\p{N}._-]+/gu, "-")
       .replace(/^-+|-+$/g, "")
@@ -421,6 +538,7 @@
 
   function buildMarkdown(result, exportedAt) {
     const commentary = currentResolvedDraft();
+    const run = runInfo();
     const lines = ["# " + mdText(commentary.headline), ""];
     commentary.paragraphs.forEach(function (paragraph) {
       lines.push(mdText(paragraph), "");
@@ -436,6 +554,14 @@
     lines.push(mdText(commentary.completeness_notice), "");
     lines.push("## Evidence sheet", "");
     lines.push("- **Source:** " + mdCell(evidence.source.database + " / " + evidence.source.table));
+    lines.push("- **Generation method:** " + mdCell(run.method));
+    lines.push(
+      "- **Model:** " +
+        (run.model_called
+          ? "`" + mdText(run.model_name) + "` (Ollama)"
+          : "not called (configured `" + mdText(run.model_name) + "`)")
+    );
+    lines.push("- **Draft origin:** " + mdCell(run.draft_source));
     lines.push("- **Snapshot:** `" + evidence.snapshot_id + "`");
     lines.push("- **Snapshot generated:** " + evidence.generated_at);
     lines.push("- **Exported after approval:** " + exportedAt);
@@ -521,6 +647,7 @@
 
   function buildHtml(result, exportedAt) {
     const draft = collectDraft();
+    const run = runInfo();
     const lines = [
       "<!DOCTYPE html>",
       '<html lang="en">',
@@ -553,6 +680,14 @@
     lines.push(
       '<p class="meta"><strong>Source:</strong> ' +
         escapeHtml(evidence.source.database + " / " + evidence.source.table) +
+        "<br><strong>Generation method:</strong> " +
+        escapeHtml(run.method) +
+        "<br><strong>Model:</strong> " +
+        (run.model_called
+          ? escapeHtml(run.model_name) + " (Ollama)"
+          : "not called (configured " + escapeHtml(run.model_name) + ")") +
+        "<br><strong>Draft origin:</strong> " +
+        escapeHtml(run.draft_source) +
         "<br><strong>Snapshot:</strong> " +
         escapeHtml(evidence.snapshot_id) +
         "<br><strong>Generated:</strong> " +
